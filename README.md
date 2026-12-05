@@ -32,11 +32,14 @@ By default the writer and reader datasources both point to the same in-memory H2
 
 ## Security notes
 
-This is a learning project and is **not production-ready yet**. Known gaps and planned work:
+This is a learning project and is **not production-ready yet**. The [threat model](docs/threat-model.md) lists every known risk, and the checklist below tracks the fixes:
 
 - [ ] Add authentication and role-based authorization (Spring Security)
 - [ ] Turn off the H2 console outside the `dev` profile
-- [ ] Write a STRIDE threat model in `/docs`
+- [x] Write a STRIDE threat model ([docs/threat-model.md](docs/threat-model.md))
+- [ ] Fix the broken merges so `main` compiles, and add a CI build and test gate
+- [ ] Fix stored XSS in the dashboard (`innerHTML` → `textContent`) and add a Content-Security-Policy
+- [ ] Upgrade Spring Boot (3.3 is out of open-source support)
 - [ ] Add CodeQL, dependency scanning and an OWASP ZAP baseline scan to CI
 - [ ] Add a tamper-evident (hash-chained) audit log for transaction changes
 
