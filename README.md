@@ -1,7 +1,19 @@
 # accounting-app
 
-Java Spring Boot accounting app with transaction tracking, filtering, updates, running balance summaries, a built-in dashboard UI, an H2-backed database layer, and localized messages (English/Spanish/French).
-Java Spring Boot accounting app with transaction tracking, filtering, updates, running balance summaries, a built-in dashboard UI, and an H2-backed database layer.
+A Spring Boot accounting API with a built-in dashboard. It tracks income and expense transactions, with filtering and pagination, running balances, per-category summaries and localized messages (English, Spanish and French).
+
+## Features
+
+- **Read/write datasource routing:** writes go to a primary datasource and reads to a separate one (`app.datasource.writer.*` and `app.datasource.reader.*`), so a read replica can be added in deployed environments.
+- **Database-side aggregation:** dashboard and summary endpoints use aggregate queries, not in-memory processing, to keep memory use low as data grows.
+- **Bounded caching:** Caffeine cache with a 5-minute TTL and a size limit for summary and dashboard reads.
+- **Pagination and filtering** by type, category and description.
+- **i18n:** API and dashboard messages follow the `Accept-Language` header (`en`, `es`, `fr`).
+- **Centralized error handling** with consistent API error responses.
+
+## Tech stack
+
+Java 17 · Spring Boot · Spring Data JPA · H2 (local) · Caffeine · Maven · vanilla JS dashboard
 
 ## Prerequisites
 
@@ -14,14 +26,19 @@ Java Spring Boot accounting app with transaction tracking, filtering, updates, r
 mvn spring-boot:run
 ```
 
-Then open: `http://localhost:8080`
+Then open `http://localhost:8080`.
 
-The app now uses Spring Data JPA with separate writer and reader datasource properties. Read-heavy dashboard and summary endpoints are backed by database-side aggregate queries and a Caffeine-based in-memory cache to reduce repetitive load at higher record counts. By default both point to the same in-memory H2 database for local development, but the `app.datasource.writer.*` and `app.datasource.reader.*` settings can be pointed at a primary database and a read replica in deployed environments. You can inspect the local database at `http://localhost:8080/h2-console` with JDBC URL `jdbc:h2:mem:accountingdb`, username `sa`, and a blank password.
+By default the writer and reader datasources both point to the same in-memory H2 database. For local debugging, the H2 console is at `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:accountingdb`, user `sa`, blank password).
 
-The API and dashboard support localization through the `Accept-Language` header (for example: `en`, `es`, `fr`).
+## Security notes
 
-Caching uses Caffeine with a 5-minute TTL and size bound to keep summary/dashboard reads fast without unbounded memory growth.
-The app now uses Spring Data JPA with separate writer and reader datasource properties. Read-heavy dashboard and summary endpoints are backed by database-side aggregate queries to reduce application memory pressure at higher record counts. By default both point to the same in-memory H2 database for local development, but the `app.datasource.writer.*` and `app.datasource.reader.*` settings can be pointed at a primary database and a read replica in deployed environments. You can inspect the local database at `http://localhost:8080/h2-console` with JDBC URL `jdbc:h2:mem:accountingdb`, username `sa`, and a blank password.
+This is a learning project and is **not production-ready yet**. Known gaps and planned work:
+
+- [ ] Add authentication and role-based authorization (Spring Security)
+- [ ] Turn off the H2 console outside the `dev` profile
+- [ ] Write a STRIDE threat model in `/docs`
+- [ ] Add CodeQL, dependency scanning and an OWASP ZAP baseline scan to CI
+- [ ] Add a tamper-evident (hash-chained) audit log for transaction changes
 
 ## API
 
