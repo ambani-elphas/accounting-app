@@ -1,5 +1,7 @@
 # accounting-app
 
+[![CI](https://github.com/ambani-elphas/accounting-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ambani-elphas/accounting-app/actions/workflows/ci.yml)
+
 A Spring Boot accounting API with a built-in dashboard. It tracks income and expense transactions, with filtering and pagination, running balances, per-category summaries and localized messages (English, Spanish and French).
 
 ## Features
@@ -37,7 +39,7 @@ This is a learning project and is **not production-ready yet**. The [threat mode
 - [ ] Add authentication and role-based authorization (Spring Security)
 - [ ] Turn off the H2 console outside the `dev` profile
 - [x] Write a STRIDE threat model ([docs/threat-model.md](docs/threat-model.md))
-- [ ] Fix the broken merges so `main` compiles, and add a CI build and test gate
+- [x] Fix the broken merges so `main` compiles, and add a CI build and test gate ([CI workflow](.github/workflows/ci.yml))
 - [ ] Fix stored XSS in the dashboard (`innerHTML` → `textContent`) and add a Content-Security-Policy
 - [ ] Upgrade Spring Boot (3.3 is out of open-source support)
 - [ ] Add CodeQL, dependency scanning and an OWASP ZAP baseline scan to CI
