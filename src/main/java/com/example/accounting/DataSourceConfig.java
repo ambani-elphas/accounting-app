@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.datasource.LazyConnectionDataSourceProxy;
 
 import javax.sql.DataSource;
@@ -37,6 +38,7 @@ public class DataSourceConfig {
     }
 
     @Bean
+    @Primary
     public DataSource dataSource(@Qualifier("writerDataSource") DataSource writerDataSource,
                                  @Qualifier("readerDataSource") DataSource readerDataSource) {
         ReplicationRoutingDataSource routingDataSource = new ReplicationRoutingDataSource();
