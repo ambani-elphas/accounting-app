@@ -91,23 +91,31 @@ async function refreshDashboard() {
   document.getElementById('expenses').textContent = currency(dashboard.expenses);
   document.getElementById('balance').textContent = currency(dashboard.balance);
 
-  const transactionsBody = document.getElementById('transactions-body');
-  transactionsBody.innerHTML = '';
+  renderRows(
+    document.getElementById('transactions-body'),
+    dashboard.recentTransactions.map((tx) => [tx.description, tx.category, tx.type, currency(tx.amount)]),
+  );
 
-  for (const tx of dashboard.recentTransactions) {
+  renderRows(
+    document.getElementById('categories-body'),
+    dashboard.topCategories.map((c) => [c.category, currency(c.income), currency(c.expenses), currency(c.balance)]),
+  );
+}
+
+// Replaces the rows of a table body. Every value is written with textContent,
+// so user input such as "<img src=x onerror=...>" is shown as text, never parsed as HTML.
+function renderRows(tbody, rows) {
+  const fragment = document.createDocumentFragment();
+  for (const values of rows) {
     const row = document.createElement('tr');
-    row.innerHTML = `<td>${tx.description}</td><td>${tx.category}</td><td>${tx.type}</td><td>${currency(tx.amount)}</td>`;
-    transactionsBody.appendChild(row);
+    for (const value of values) {
+      const cell = document.createElement('td');
+      cell.textContent = value ?? '';
+      row.appendChild(cell);
+    }
+    fragment.appendChild(row);
   }
-
-  const categoriesBody = document.getElementById('categories-body');
-  categoriesBody.innerHTML = '';
-
-  for (const category of dashboard.topCategories) {
-    const row = document.createElement('tr');
-    row.innerHTML = `<td>${category.category}</td><td>${currency(category.income)}</td><td>${currency(category.expenses)}</td><td>${currency(category.balance)}</td>`;
-    categoriesBody.appendChild(row);
-  }
+  tbody.replaceChildren(fragment);
 }
 
 async function submitTransaction(event) {
