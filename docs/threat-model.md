@@ -128,6 +128,7 @@ row.innerHTML = `<td>${category.category}</td>...`;
 
 - **Likelihood/Impact:** H / M today, H once there are users
 - **Mitigation:** build cells with `textContent` (or `document.createElement` + `textContent`), and add a strict Content-Security-Policy (`script-src 'self'`, no inline scripts). *Roadmap #22.*
+- **Status: fixed (#22).** `app.js` now writes every cell with `textContent` through `renderRows()`, and `SecurityHeadersFilter` sends a strict CSP (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, no `unsafe-inline`) plus `nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`. `XssProtectionTest` fails the build if an HTML sink or inline script comes back. The H2 console is excluded from the CSP until E-01 is fixed.
 
 #### T-02 Anyone can change or delete any record, and nothing records it
 *STRIDE: Tampering, Repudiation*
@@ -199,7 +200,7 @@ Hibernate changes the live schema on startup. A model change can alter or break 
 | 1 | Repair the broken merges and add a CI build and test gate | T-01 | #15, #17 |
 | 2 | Spring Security: authentication, deny by default, security headers | S-01, I-02 | #13 |
 | 3 | Turn off the H2 console outside `dev` and move credentials to secrets | E-01 | #13, #58 |
-| 4 | Render with `textContent` and add a strict CSP | X-01 | #22 |
+| 4 | ~~Render with `textContent` and add a strict CSP~~ (done) | X-01 | #22 |
 | 5 | Upgrade Spring Boot and add dependency scanning | D-01 | #15, #26 |
 | 6 | Hash-chained audit log, soft deletes and `@Version` | T-02 | #16 |
 | 7 | Validation limits and a 400 handler for DB constraint errors | V-01 | n/a |
