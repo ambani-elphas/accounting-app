@@ -56,6 +56,18 @@ class XssProtectionTest {
     }
 
     @Test
+    void dashboardIsCrossOriginIsolatedAndHasNoPowerfulFeatures() throws Exception {
+        // Headers the OWASP ZAP baseline scan asked for (rules 10063 and 90004).
+        mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Permissions-Policy", SecurityHeadersFilter.PERMISSIONS_POLICY))
+                .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
+                .andExpect(header().string("Cross-Origin-Opener-Policy", "same-origin"))
+                .andExpect(header().string("Cross-Origin-Embedder-Policy", "require-corp"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"));
+    }
+
+    @Test
     void apiReturnsMarkupAsJsonDataNotHtml() throws Exception {
         // The API stores the payload as plain data; the browser must treat it as text.
         mockMvc.perform(post("/api/transactions")
