@@ -32,7 +32,7 @@ jobs:
 
       - name: Start the app
         run: |
-          nohup java -jar target/accounting-app-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
+          nohup java -jar target/zen-accounting-app-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
           for i in $(seq 1 60); do
             curl -fs http://localhost:8080/index.html > /dev/null && echo "App is up" && exit 0
             sleep 2
