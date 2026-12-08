@@ -2,7 +2,7 @@ const currency = (v) => `$${Number(v || 0).toFixed(2)}`;
 
 const translations = {
   en: {
-    "ui.title": "Accounting Dashboard",
+    "ui.title": "Zen Accounting App",
     "ui.transactions": "Transactions",
     "ui.income": "Income",
     "ui.expenses": "Expenses",
@@ -18,7 +18,7 @@ const translations = {
     "ui.language": "Language",
   },
   es: {
-    "ui.title": "Panel de Contabilidad",
+    "ui.title": "Zen Accounting App",
     "ui.transactions": "Transacciones",
     "ui.income": "Ingresos",
     "ui.expenses": "Gastos",
@@ -34,7 +34,7 @@ const translations = {
     "ui.language": "Idioma",
   },
   fr: {
-    "ui.title": "Tableau de bord comptable",
+    "ui.title": "Zen Accounting App",
     "ui.transactions": "Transactions",
     "ui.income": "Revenus",
     "ui.expenses": "Dépenses",
