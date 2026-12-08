@@ -1,6 +1,6 @@
-# accounting-app
+# Zen Accounting App
 
-[![CI](https://github.com/ambani-elphas/accounting-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ambani-elphas/accounting-app/actions/workflows/ci.yml)
+[![CI](https://github.com/ambani-elphas/zen-accounting-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ambani-elphas/zen-accounting-app/actions/workflows/ci.yml)
 
 A Spring Boot accounting API with a built-in dashboard. It tracks income and expense transactions, with filtering and pagination, running balances, per-category summaries and localized messages (English, Spanish and French).
 

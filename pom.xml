@@ -11,10 +11,10 @@
     </parent>
 
     <groupId>com.example</groupId>
-    <artifactId>accounting-app</artifactId>
+    <artifactId>zen-accounting-app</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>accounting-app</name>
-    <description>Starter Spring Boot accounting application</description>
+    <name>zen-accounting-app</name>
+    <description>Zen Accounting App: a Spring Boot accounting API with a built-in dashboard</description>
 
     <properties>
         <java.version>17</java.version>
