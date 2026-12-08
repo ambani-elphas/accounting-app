@@ -1,4 +1,4 @@
-# Threat Model: accounting-app
+# Threat Model: Zen Accounting App
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@
 
 ## 1. System overview
 
-accounting-app is a Spring Boot 3.3 REST API plus a static HTML/JS dashboard. It records income and expense transactions and serves aggregate summaries.
+Zen Accounting App (repo `zen-accounting-app`) is a Spring Boot 3.3 REST API plus a static HTML/JS dashboard. It records income and expense transactions and serves aggregate summaries.
 
 - **API:** `/api/transactions` handles CRUD, filtered and paginated listing, `/summary`, `/summary/by-category` and `/dashboard`.
 - **UI:** `index.html` and `app.js` are served from `/` and call the API with `fetch`.
