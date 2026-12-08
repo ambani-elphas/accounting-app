@@ -42,7 +42,7 @@ This is a learning project and is **not production-ready yet**. The [threat mode
 - [x] Fix the broken merges so `main` compiles, and add a CI build and test gate ([CI workflow](.github/workflows/ci.yml))
 - [x] Fix stored XSS in the dashboard (`innerHTML` → `textContent`) and add a Content-Security-Policy ([X-01](docs/threat-model.md))
 - [ ] Upgrade Spring Boot (3.3 is out of open-source support)
-- [ ] Add CodeQL, dependency scanning and an OWASP ZAP baseline scan to CI
+- [x] Add CodeQL, Semgrep, Dependabot and an OWASP ZAP baseline scan to CI ([findings](docs/security-ci.md))
 - [ ] Add a tamper-evident (hash-chained) audit log for transaction changes
 
 ## API
