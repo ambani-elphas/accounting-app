@@ -10,9 +10,13 @@ import org.springframework.cache.CacheManager;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,7 +29,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TransactionControllerTest {
 
     @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    private SecurityHeadersFilter securityHeadersFilter;
+
     private MockMvc mockMvc;
+
+    /**
+     * Every request runs as a signed-in accountant with a valid CSRF token, behind the app's own
+     * SecurityHeadersFilter as in production. SecurityTest covers the security rules themselves.
+     */
+    @BeforeEach
+    void signInAsAccountant() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(securityHeadersFilter)
+                .apply(springSecurity())
+                .defaultRequest(get("/")
+                        .with(user("accountant").roles(SecurityConfig.VIEWER, SecurityConfig.ACCOUNTANT))
+                        .with(DashboardCsrf.token()))
+                .build();
+    }
 
     @Autowired
     private TransactionRepository transactionRepository;

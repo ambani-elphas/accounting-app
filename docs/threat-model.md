@@ -101,6 +101,7 @@ There's no Spring Security dependency. Anyone who can reach the port can create,
 
 - **Likelihood/Impact:** H / H
 - **Mitigation:** add Spring Security with JWT or OAuth2 resource-server auth, deny by default, and require authentication on `/api/**`. *Roadmap #13.*
+- **Status: fixed (#13).** `SecurityConfig` denies by default: every request needs a signed-in user (HTTP Basic), `viewer` can only read and `accountant` can also write. Passwords come from environment variables and are stored as bcrypt hashes; a user with no password set cannot sign in. `SecurityTest` covers anonymous access, wrong passwords and each role. JWT/OAuth2 is left for later; it matters once there are clients other than the dashboard.
 
 #### E-01 H2 console enabled with a blank `sa` password
 *STRIDE: Elevation of privilege, Information disclosure*
@@ -109,6 +110,7 @@ There's no Spring Security dependency. Anyone who can reach the port can create,
 
 - **Likelihood/Impact:** M / H
 - **Mitigation:** enable the console only in a `dev` profile, never ship H2 to production, and use a non-default user with a strong password from a secrets manager. *Roadmap #13, #58.*
+- **Status: partly fixed (#13).** The console is off unless the `dev` profile is active, and even then only the `accountant` user can open it. `SecurityTest` checks that `/h2-console` is a 404 by default. Moving the database user and password to a secrets manager is still open (#58).
 
 ### 🟠 High
 
@@ -191,15 +193,15 @@ Hibernate changes the live schema on startup. A model change can alter or break 
 | I-03 | Error messages echo the transaction ID that wasn't found | Harmless with UUIDs, but keep errors generic once IDs carry meaning. |
 | R-01 | No structured logging or correlation IDs | Needed for incident response once auth exists. *Roadmap #39.* |
 | I-04 | Read replica lag can show stale balances right after a write | Integrity of what's *shown*, not stored. Read your own writes from the primary if that matters. |
-| S-02 | No CSRF protection | Not exploitable today (no cookies or sessions). Becomes required if cookie-based auth is added. |
+| S-02 | ~~No CSRF protection~~ | Fixed in #13: browsers resend Basic credentials on their own, so writes now need a CSRF token (cookie-to-header, SameSite=Strict). |
 
 ## 4. Summary and priorities
 
 | # | Fix | Closes | Roadmap |
 |---|---|---|---|
 | 1 | Repair the broken merges and add a CI build and test gate | T-01 | #15, #17 |
-| 2 | Spring Security: authentication, deny by default, security headers | S-01, I-02 | #13 |
-| 3 | Turn off the H2 console outside `dev` and move credentials to secrets | E-01 | #13, #58 |
+| 2 | ~~Spring Security: authentication, deny by default, security headers~~ (done) | S-01, I-02 | #13 |
+| 3 | ~~Turn off the H2 console outside `dev`~~ (done) and move credentials to secrets | E-01 | #13, #58 |
 | 4 | ~~Render with `textContent` and add a strict CSP~~ (done) | X-01 | #22 |
 | 5 | Upgrade Spring Boot and add dependency scanning | D-01 | #15, #26 |
 | 6 | Hash-chained audit log, soft deletes and `@Version` | T-02 | #16 |
