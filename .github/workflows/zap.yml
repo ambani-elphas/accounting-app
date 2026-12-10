@@ -30,11 +30,17 @@ jobs:
       - name: Build the app
         run: mvn -B -ntp -DskipTests package
 
+      # Every page now needs a signed-in user. The scan itself runs anonymously
+      # (so it checks what an outsider sees: 401s and their headers); the password
+      # is only used here to confirm the app is up. It is random for each run.
       - name: Start the app
         run: |
-          nohup java -jar target/zen-accounting-app-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
+          VIEWER_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$VIEWER_PASSWORD"
+          APP_SECURITY_VIEWER_PASSWORD="$VIEWER_PASSWORD" \
+            nohup java -jar target/zen-accounting-app-0.0.1-SNAPSHOT.jar > app.log 2>&1 &
           for i in $(seq 1 60); do
-            curl -fs http://localhost:8080/index.html > /dev/null && echo "App is up" && exit 0
+            curl -fs -u "viewer:$VIEWER_PASSWORD" http://localhost:8080/index.html > /dev/null && echo "App is up" && exit 0
             sleep 2
           done
           echo "App did not start"; cat app.log; exit 1
