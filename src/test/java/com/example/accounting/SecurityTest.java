@@ -126,8 +126,8 @@ class SecurityTest {
     void signedInResponsesSetTheCsrfCookieForTheDashboard() throws Exception {
         mockMvc.perform(get("/index.html").with(httpBasic("viewer", "viewer-test-only")))
                 .andExpect(status().isOk())
+                // SameSite is checked over real HTTP in CsrfCookieOverHttpTest: MockMvc drops it.
                 .andExpect(header().string("Set-Cookie", containsString("XSRF-TOKEN=")))
-                .andExpect(header().string("Set-Cookie", containsString("SameSite=Strict")))
                 .andExpect(header().string("Set-Cookie", not(containsString("HttpOnly"))));
     }
 
