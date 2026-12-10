@@ -13,6 +13,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -42,7 +43,8 @@ import static org.springframework.security.web.util.matcher.AntPathRequestMatche
  *   <li>Every request needs a signed-in user. Nothing is public except the error page.</li>
  *   <li>{@code viewer} can read. {@code accountant} can also create, edit and delete.</li>
  *   <li>Sign-in is HTTP Basic, so the browser shows its own login prompt and the
- *       dashboard needs no login page (which keeps the strict CSP intact).</li>
+ *       dashboard needs no login page (which keeps the strict CSP intact). There are no
+ *       server-side sessions.</li>
  *   <li>Writes need a CSRF token. The dashboard reads it from the {@code XSRF-TOKEN}
  *       cookie and sends it back in the {@code X-XSRF-TOKEN} header.</li>
  *   <li>The H2 console only exists in the {@code dev} profile, and only an accountant can open it.</li>
@@ -75,6 +77,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .formLogin(form -> form.disable())
+                // The browser resends Basic credentials on every request, so there is no reason
+                // for a server-side session or a JSESSIONID cookie (flagged by the ZAP baseline).
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
