@@ -1,0 +1,132 @@
+package com.example.accounting;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Regression tests for threat model findings S-01 (no authentication) and E-01 (H2 console).
+ */
+@SpringBootTest(properties = {
+        "app.security.viewer-password=viewer-test-only",
+        "app.security.accountant-password=accountant-test-only"
+})
+class SecurityTest {
+
+    private static final String NEW_TRANSACTION = """
+            {"description":"Hosting","category":"Operations","amount":20.00,"type":"EXPENSE"}
+            """;
+
+    @Autowired
+    private WebApplicationContext context;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    private static MockHttpServletRequestBuilder createTransaction() {
+        return post("/api/transactions").contentType(MediaType.APPLICATION_JSON).content(NEW_TRANSACTION);
+    }
+
+    // --- S-01: nobody gets in without signing in ---
+
+    @Test
+    void apiRejectsAnonymousRequestsWithBasicChallenge() throws Exception {
+        mockMvc.perform(get("/api/transactions"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", containsString("Basic")));
+    }
+
+    @Test
+    void anonymousCannotCreateOrDelete() throws Exception {
+        mockMvc.perform(createTransaction().with(csrf().asHeader())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/transactions/00000000-0000-0000-0000-000000000000").with(csrf().asHeader()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void dashboardRequiresSignIn() throws Exception {
+        mockMvc.perform(get("/index.html")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void wrongPasswordIsRejected() throws Exception {
+        mockMvc.perform(get("/api/transactions").with(httpBasic("accountant", "wrong-password")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void configuredPasswordSignsIn() throws Exception {
+        mockMvc.perform(get("/api/transactions").with(httpBasic("viewer", "viewer-test-only")))
+                .andExpect(status().isOk());
+    }
+
+    // --- roles: viewer reads, accountant writes ---
+
+    @Test
+    void viewerCanReadButNotWrite() throws Exception {
+        mockMvc.perform(get("/api/transactions/summary").with(user("viewer").roles(SecurityConfig.VIEWER)))
+                .andExpect(status().isOk());
+        mockMvc.perform(createTransaction().with(user("viewer").roles(SecurityConfig.VIEWER)).with(csrf().asHeader()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void accountantCanWriteWithCsrfToken() throws Exception {
+        mockMvc.perform(createTransaction()
+                        .with(httpBasic("accountant", "accountant-test-only"))
+                        .with(csrf().asHeader()))
+                .andExpect(status().isCreated());
+    }
+
+    // --- CSRF: writes need the token the dashboard reads from the cookie ---
+
+    @Test
+    void writeWithoutCsrfTokenIsRejected() throws Exception {
+        mockMvc.perform(createTransaction().with(httpBasic("accountant", "accountant-test-only")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void signedInResponsesSetTheCsrfCookieForTheDashboard() throws Exception {
+        mockMvc.perform(get("/index.html").with(httpBasic("viewer", "viewer-test-only")))
+                .andExpect(status().isOk())
+                .andExpect(cookie().exists("XSRF-TOKEN"))
+                .andExpect(cookie().httpOnly("XSRF-TOKEN", false));
+    }
+
+    // --- E-01: the H2 console is not there outside the dev profile ---
+
+    @Test
+    void h2ConsoleIsOffByDefault() throws Exception {
+        mockMvc.perform(get("/h2-console").with(httpBasic("accountant", "accountant-test-only")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void viewerCannotReachTheH2ConsolePath() throws Exception {
+        mockMvc.perform(get("/h2-console").with(httpBasic("viewer", "viewer-test-only")))
+                .andExpect(status().isForbidden());
+    }
+}
