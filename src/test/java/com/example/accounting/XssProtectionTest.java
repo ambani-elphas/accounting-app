@@ -18,7 +18,6 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,16 +38,23 @@ class XssProtectionTest {
     @Autowired
     private WebApplicationContext context;
 
+    @Autowired
+    private SecurityHeadersFilter securityHeadersFilter;
+
     private MockMvc mockMvc;
 
-    /** Every request runs as a signed-in accountant with a valid CSRF token (see SecurityTest for the rules). */
+    /**
+     * Every request runs as a signed-in accountant with a valid CSRF token, behind the app's own
+     * SecurityHeadersFilter as in production. SecurityTest covers the security rules themselves.
+     */
     @BeforeEach
     void signInAsAccountant() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(securityHeadersFilter)
                 .apply(springSecurity())
                 .defaultRequest(get("/")
                         .with(user("accountant").roles(SecurityConfig.VIEWER, SecurityConfig.ACCOUNTANT))
-                        .with(csrf().asHeader()))
+                        .with(DashboardCsrf.token()))
                 .build();
     }
 
