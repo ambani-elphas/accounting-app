@@ -139,6 +139,7 @@ row.innerHTML = `<td>${category.category}</td>...`;
 
 - **Likelihood/Impact:** H / H (for financial records)
 - **Mitigation:** authorization per record or tenant, an append-only, hash-chained audit log, soft deletes, and `@Version` optimistic locking. *Roadmap #13, #16.*
+- **Status: partly fixed (#13, #16).** Only the `accountant` role can change records (#13). Every create, update and delete now writes an entry to an append-only, SHA-256 hash-chained audit trail in the same database transaction, recording who, when and the values (a deleted record's last state is kept). `GET /api/audit/verify` finds edited, missing or reordered entries, and `AuditLogTest` proves it by tampering with the table. Soft deletes and `@Version` optimistic locking are still open.
 
 #### I-01 Global summary caches will leak data across users
 *STRIDE: Information disclosure (latent)*
@@ -204,7 +205,7 @@ Hibernate changes the live schema on startup. A model change can alter or break 
 | 3 | ~~Turn off the H2 console outside `dev`~~ (done) and move credentials to secrets | E-01 | #13, #58 |
 | 4 | ~~Render with `textContent` and add a strict CSP~~ (done) | X-01 | #22 |
 | 5 | Upgrade Spring Boot and add dependency scanning | D-01 | #15, #26 |
-| 6 | Hash-chained audit log, soft deletes and `@Version` | T-02 | #16 |
+| 6 | ~~Hash-chained audit log~~ (done), soft deletes and `@Version` | T-02 | #16 |
 | 7 | Validation limits and a 400 handler for DB constraint errors | V-01 | n/a |
 | 8 | Rate limiting | D-02 | #23 |
 | 9 | Cache keys per tenant (before adding multi-user) | I-01 | #75 |
