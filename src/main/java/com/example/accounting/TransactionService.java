@@ -23,9 +23,11 @@ public class TransactionService {
     private static final int DASHBOARD_CATEGORY_LIMIT = 5;
 
     private final TransactionRepository transactionRepository;
+    private final AuditLogService auditLog;
 
-    public TransactionService(TransactionRepository transactionRepository) {
+    public TransactionService(TransactionRepository transactionRepository, AuditLogService auditLog) {
         this.transactionRepository = transactionRepository;
+        this.auditLog = auditLog;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +75,9 @@ public class TransactionService {
                 request.type(),
                 Instant.now());
 
-        return toTransaction(transactionRepository.save(transaction));
+        TransactionEntity saved = transactionRepository.save(transaction);
+        auditLog.record(AuditAction.CREATE, saved);
+        return toTransaction(saved);
     }
 
     @Transactional
@@ -90,7 +94,9 @@ public class TransactionService {
                 request.type(),
                 existing.getCreatedAt());
 
-        return toTransaction(transactionRepository.save(updated));
+        TransactionEntity saved = transactionRepository.save(updated);
+        auditLog.record(AuditAction.UPDATE, saved);
+        return toTransaction(saved);
     }
 
     @Transactional
@@ -98,6 +104,7 @@ public class TransactionService {
     public void deleteById(UUID id) {
         TransactionEntity existing = transactionRepository.findById(id)
                 .orElseThrow(() -> new TransactionNotFoundException(id));
+        auditLog.record(AuditAction.DELETE, existing);
         transactionRepository.delete(existing);
     }
 

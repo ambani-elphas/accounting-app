@@ -48,6 +48,7 @@ import static org.springframework.security.web.util.matcher.AntPathRequestMatche
  *   <li>Writes need a CSRF token. The dashboard reads it from the {@code XSRF-TOKEN}
  *       cookie and sends it back in the {@code X-XSRF-TOKEN} header.</li>
  *   <li>The H2 console only exists in the {@code dev} profile, and only an accountant can open it.</li>
+ *   <li>Only an accountant can read or verify the audit trail ({@code /api/audit}).</li>
  * </ul>
  *
  * <p>Passwords come from {@code APP_SECURITY_VIEWER_PASSWORD} and
@@ -72,6 +73,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(antMatcher("/error")).permitAll()
                         .requestMatchers(antMatcher("/h2-console/**")).hasRole(ACCOUNTANT)
+                        // The audit trail lists who changed what; viewers only see the current figures.
+                        .requestMatchers(antMatcher("/api/audit/**")).hasRole(ACCOUNTANT)
                         .requestMatchers(antMatcher(HttpMethod.GET, "/api/**")).hasAnyRole(VIEWER, ACCOUNTANT)
                         .requestMatchers(antMatcher("/api/**")).hasRole(ACCOUNTANT)
                         .anyRequest().authenticated())
