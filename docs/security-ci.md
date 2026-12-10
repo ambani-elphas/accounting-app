@@ -19,7 +19,7 @@ These are the results from the first scans on PR #12, commit `985942a`.
 
 CodeQL found nothing in either language. That is expected. The one data-flow bug a JavaScript query would catch, stored XSS through `innerHTML` (X-01), was fixed in PR #11 before this scan existed.
 
-CodeQL does not model missing access control, so it says nothing about the open endpoints (S-01) or the H2 console (E-01). Those stay on the threat model.
+CodeQL does not model missing access control, so it said nothing about the open endpoints (S-01) or the H2 console (E-01). Both were fixed by hand in #13.
 
 ### Semgrep: 15 alerts, all fixed in this PR
 
@@ -40,7 +40,7 @@ ZAP crawled 11 URLs.
 | 90004 Cross-Origin-Embedder-Policy missing | Real, low | **Fixed.** Added `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Resource-Policy: same-origin`. Every asset is same-origin, so nothing breaks. |
 | 10031 User controllable HTML element attribute (potential XSS) | False positive | ZAP submitted the form with `type=EXPENSE` and then found `EXPENSE` in the static `<option value="EXPENSE">`. The page is a static file and reflects nothing from the request. |
 | 10027 Information disclosure: suspicious comments | False positive | The comment in `app.js` explains the XSS fix and quotes a sample payload. It leaks nothing about the system. |
-| 10049 Storable and cacheable content | Informational | The static dashboard files are public and safe to cache. Revisit when authentication (#13) adds per-user pages. |
+| 10049 Storable and cacheable content | Informational | Spring Security (#13) now sends `Cache-Control: no-store` on every response. |
 | 10109 Modern web application | Informational | ZAP detected a JavaScript app and suggests the AJAX spider. Not a vulnerability. |
 | 90005 Sec-Fetch-Dest header missing | Informational | This checks request headers sent by ZAP's crawler, not anything the app sends. |
 
@@ -56,9 +56,9 @@ Dependabot *alerts* (known CVEs in dependencies) are turned off in the repositor
 
 | Item | Why it waits | Tracked in |
 |------|--------------|------------|
-| No authentication on `/api/**` | No scanner here flags it. It needs Spring Security. | #13, threat model S-01 |
-| H2 console reachable without CSP | Excluded from the header filter on purpose until it is limited to the `dev` profile | #13, threat model E-01 |
-| ZAP full (active) scan | The baseline is passive only. An active scan needs a disposable environment and authentication first. | After #13 |
+| ~~No authentication on `/api/**`~~ | Fixed in #13 (Spring Security, HTTP Basic, viewer and accountant roles) | threat model S-01 |
+| H2 console without CSP | Still excluded from the header filter, but now only exists in the `dev` profile and needs the accountant role | threat model E-01 |
+| ZAP full (active) scan, signed in | The baseline runs anonymously, so since #13 it mostly sees 401 responses. A signed-in active scan needs ZAP authentication config and a disposable environment. | Follow-up |
 | `semgrep/semgrep` container not pinned by digest | Low risk (official image), but it is the same class of issue as the action tags | Follow-up PR |
 
 ## Triage rules
