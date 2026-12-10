@@ -37,7 +37,7 @@ Then open `http://localhost:8080` and sign in when the browser asks.
 | User | Can |
 |---|---|
 | `viewer` | See the dashboard and read transactions and summaries |
-| `accountant` | Everything `viewer` can, plus create, edit and delete transactions |
+| `accountant` | Everything `viewer` can, plus create, edit and delete transactions, and read the audit trail |
 
 A user with no password set cannot sign in. For API calls, send HTTP Basic credentials, and for `POST`, `PUT` and `DELETE` also send the `XSRF-TOKEN` cookie value in an `X-XSRF-TOKEN` header (the dashboard does this for you).
 
@@ -54,7 +54,7 @@ This is a learning project and is **not production-ready yet**. The [threat mode
 - [x] Fix stored XSS in the dashboard (`innerHTML` → `textContent`) and add a Content-Security-Policy ([X-01](docs/threat-model.md))
 - [ ] Upgrade Spring Boot (3.3 is out of open-source support)
 - [x] Add CodeQL, Semgrep, Dependabot and an OWASP ZAP baseline scan to CI ([findings](docs/security-ci.md))
-- [ ] Add a tamper-evident (hash-chained) audit log for transaction changes
+- [x] Add a tamper-evident (hash-chained) audit log for transaction changes ([T-02](docs/threat-model.md))
 
 ## API
 
@@ -213,6 +213,41 @@ Response shape:
   }
 ]
 ```
+
+### Audit trail (accountant only)
+
+Every create, update and delete is written to an append-only audit trail in the same database transaction as the change. Each entry records who made the change, when, and the transaction's values, and it includes the SHA-256 hash of the entry before it. Editing, deleting or reordering any entry breaks the chain.
+
+```http
+GET /api/audit?page=0&size=50
+```
+
+Newest first. Each item looks like this:
+
+```json
+{
+  "seq": 42,
+  "occurredAt": "2026-12-10T17:04:11.512Z",
+  "actor": "accountant",
+  "action": "UPDATE",
+  "transactionId": "8f2c1c5e-6f0a-4c56-9d0e-3b1e6a0b9a11",
+  "details": { "description": "Hosting", "category": "Operations", "amount": "200.00", "type": "EXPENSE", "createdAt": "2026-12-10T16:58:02.104Z" },
+  "previousHash": "3b5d…",
+  "hash": "9e1f…"
+}
+```
+
+```http
+GET /api/audit/verify
+```
+
+Recomputes every hash and checks every link:
+
+```json
+{ "valid": true, "entriesChecked": 42, "headSeq": 42, "headHash": "9e1f…", "firstInvalidSeq": null, "problem": null }
+```
+
+If someone edits or deletes rows in the database, `valid` is `false`, and `firstInvalidSeq` and `problem` say where and what. Verification always reads from the primary database, not a replica. To catch someone rewriting the entire log, write down `headHash` now and then somewhere the database admin can't change (a ticket, a signed commit): a later check that ends at a different hash for the same `headSeq` means the history was replaced.
 
 ## Test
 
