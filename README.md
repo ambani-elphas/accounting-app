@@ -24,20 +24,31 @@ Java 17 · Spring Boot · Spring Data JPA · H2 (local) · Caffeine · Maven · 
 
 ## Run
 
+Every page and API call needs a signed-in user. Choose the passwords before you start the app:
+
 ```bash
+export APP_SECURITY_VIEWER_PASSWORD='choose-a-long-password'
+export APP_SECURITY_ACCOUNTANT_PASSWORD='choose-another-long-password'
 mvn spring-boot:run
 ```
 
-Then open `http://localhost:8080`.
+Then open `http://localhost:8080` and sign in when the browser asks.
 
-By default the writer and reader datasources both point to the same in-memory H2 database. For local debugging, the H2 console is at `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:accountingdb`, user `sa`, blank password).
+| User | Can |
+|---|---|
+| `viewer` | See the dashboard and read transactions and summaries |
+| `accountant` | Everything `viewer` can, plus create, edit and delete transactions |
+
+A user with no password set cannot sign in. For API calls, send HTTP Basic credentials, and for `POST`, `PUT` and `DELETE` also send the `XSRF-TOKEN` cookie value in an `X-XSRF-TOKEN` header (the dashboard does this for you).
+
+By default the writer and reader datasources both point to the same in-memory H2 database. The H2 console is off unless you run with the `dev` profile (`mvn spring-boot:run -Dspring-boot.run.profiles=dev`). It is then at `http://localhost:8080/h2-console` for the `accountant` user (JDBC URL `jdbc:h2:mem:accountingdb`, user `sa`, blank password).
 
 ## Security notes
 
 This is a learning project and is **not production-ready yet**. The [threat model](docs/threat-model.md) lists every known risk, and the checklist below tracks the fixes:
 
-- [ ] Add authentication and role-based authorization (Spring Security)
-- [ ] Turn off the H2 console outside the `dev` profile
+- [x] Add authentication and role-based authorization (Spring Security) ([S-01](docs/threat-model.md))
+- [x] Turn off the H2 console outside the `dev` profile ([E-01](docs/threat-model.md))
 - [x] Write a STRIDE threat model ([docs/threat-model.md](docs/threat-model.md))
 - [x] Fix the broken merges so `main` compiles, and add a CI build and test gate ([CI workflow](.github/workflows/ci.yml))
 - [x] Fix stored XSS in the dashboard (`innerHTML` → `textContent`) and add a Content-Security-Policy ([X-01](docs/threat-model.md))
