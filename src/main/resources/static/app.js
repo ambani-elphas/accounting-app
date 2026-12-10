@@ -2,6 +2,7 @@ const currency = (v) => `$${Number(v || 0).toFixed(2)}`;
 
 const translations = {
   en: {
+    "ui.forbidden": "Your account can view transactions but not change them.",
     "ui.title": "Zen Accounting App",
     "ui.transactions": "Transactions",
     "ui.income": "Income",
@@ -18,6 +19,7 @@ const translations = {
     "ui.language": "Language",
   },
   es: {
+    "ui.forbidden": "Tu cuenta puede ver las transacciones, pero no modificarlas.",
     "ui.title": "Zen Accounting App",
     "ui.transactions": "Transacciones",
     "ui.income": "Ingresos",
@@ -34,6 +36,7 @@ const translations = {
     "ui.language": "Idioma",
   },
   fr: {
+    "ui.forbidden": "Votre compte peut consulter les transactions, mais pas les modifier.",
     "ui.title": "Zen Accounting App",
     "ui.transactions": "Transactions",
     "ui.income": "Revenus",
@@ -74,12 +77,24 @@ function applyTranslations() {
   document.title = locale["ui.title"];
 }
 
+// Spring Security puts the CSRF token in the XSRF-TOKEN cookie. Every request that
+// changes data must send it back in the X-XSRF-TOKEN header, or the server answers 403.
+function csrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 async function apiFetch(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
   const headers = {
     ...(options.headers || {}),
     "Accept-Language": selectedLanguage,
   };
-  return fetch(path, { ...options, headers });
+  const token = csrfToken();
+  if (method !== "GET" && method !== "HEAD" && token) {
+    headers["X-XSRF-TOKEN"] = token;
+  }
+  return fetch(path, { ...options, headers, credentials: "same-origin" });
 }
 
 async function refreshDashboard() {
@@ -118,6 +133,19 @@ function renderRows(tbody, rows) {
   tbody.replaceChildren(fragment);
 }
 
+// 403 means the signed-in user may only read (the viewer role), or the CSRF token was missing.
+async function errorMessage(response) {
+  if (response.status === 403) {
+    return (translations[selectedLanguage] || translations.en)["ui.forbidden"];
+  }
+  try {
+    const error = await response.json();
+    return error.message;
+  } catch {
+    return `${response.status} ${response.statusText}`;
+  }
+}
+
 async function submitTransaction(event) {
   event.preventDefault();
   const form = event.target;
@@ -138,8 +166,7 @@ async function submitTransaction(event) {
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    message.textContent = error.message;
+    message.textContent = await errorMessage(response);
     return;
   }
 
