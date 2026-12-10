@@ -52,6 +52,19 @@ Version updates start after this file reaches `main`, on the next Monday run. Ex
 
 Dependabot *alerts* (known CVEs in dependencies) are turned off in the repository settings. Turning them on is a one-click change under Settings → Advanced Security.
 
+## After #13 (sign-in): ZAP baseline on PR #18
+
+ZAP now scans an app where every page needs a signed-in user, so it mostly sees 401 responses. 0 failures.
+
+| ZAP rule | Verdict | Action |
+|----------|---------|--------|
+| 10112 Session management response identified | Real, low | **Fixed.** Spring Security saved anonymous requests in a server-side session and set a `JSESSIONID` cookie that nothing used. The app is now stateless; `CsrfCookieOverHttpTest` checks that no session cookie is set. |
+| 10054 Cookie without SameSite attribute | Real, low | **Fixed** by the same change (it was the `JSESSIONID` cookie). The CSRF cookie is `SameSite=Strict`, checked over real HTTP. |
+| 10010 Cookie no HttpOnly flag | By design | `XSRF-TOKEN` must be readable by the dashboard's JavaScript so it can send the token back in a header. It holds no credentials. |
+| 10105 Weak authentication method | Accepted for now | HTTP Basic over plain HTTP sends the password with every request. Basic is fine over HTTPS; the deployment project (#51) puts TLS in front, and threat model I-02 tracks it. |
+| 10049 Non-storable content | Informational | Spring Security sends `Cache-Control: no-store`, which is what we want for signed-in pages. |
+| 90005 Sec-Fetch-Dest header missing | Informational | Same as before: about ZAP's own requests. |
+
 ## Deferred
 
 | Item | Why it waits | Tracked in |
