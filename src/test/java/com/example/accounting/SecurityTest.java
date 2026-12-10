@@ -11,14 +11,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,11 +37,17 @@ class SecurityTest {
     @Autowired
     private WebApplicationContext context;
 
+    @Autowired
+    private SecurityHeadersFilter securityHeadersFilter;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(securityHeadersFilter)
+                .apply(springSecurity())
+                .build();
     }
 
     private static MockHttpServletRequestBuilder createTransaction() {
@@ -60,8 +65,8 @@ class SecurityTest {
 
     @Test
     void anonymousCannotCreateOrDelete() throws Exception {
-        mockMvc.perform(createTransaction().with(csrf().asHeader())).andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/transactions/00000000-0000-0000-0000-000000000000").with(csrf().asHeader()))
+        mockMvc.perform(createTransaction().with(DashboardCsrf.token())).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/transactions/00000000-0000-0000-0000-000000000000").with(DashboardCsrf.token()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -88,7 +93,7 @@ class SecurityTest {
     void viewerCanReadButNotWrite() throws Exception {
         mockMvc.perform(get("/api/transactions/summary").with(user("viewer").roles(SecurityConfig.VIEWER)))
                 .andExpect(status().isOk());
-        mockMvc.perform(createTransaction().with(user("viewer").roles(SecurityConfig.VIEWER)).with(csrf().asHeader()))
+        mockMvc.perform(createTransaction().with(user("viewer").roles(SecurityConfig.VIEWER)).with(DashboardCsrf.token()))
                 .andExpect(status().isForbidden());
     }
 
@@ -96,7 +101,7 @@ class SecurityTest {
     void accountantCanWriteWithCsrfToken() throws Exception {
         mockMvc.perform(createTransaction()
                         .with(httpBasic("accountant", "accountant-test-only"))
-                        .with(csrf().asHeader()))
+                        .with(DashboardCsrf.token()))
                 .andExpect(status().isCreated());
     }
 
@@ -109,11 +114,21 @@ class SecurityTest {
     }
 
     @Test
+    void headerThatDoesNotMatchTheCookieIsRejected() throws Exception {
+        mockMvc.perform(createTransaction()
+                        .with(httpBasic("accountant", "accountant-test-only"))
+                        .cookie(new jakarta.servlet.http.Cookie("XSRF-TOKEN", "the-real-token"))
+                        .header("X-XSRF-TOKEN", "a-forged-token"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void signedInResponsesSetTheCsrfCookieForTheDashboard() throws Exception {
         mockMvc.perform(get("/index.html").with(httpBasic("viewer", "viewer-test-only")))
                 .andExpect(status().isOk())
-                .andExpect(cookie().exists("XSRF-TOKEN"))
-                .andExpect(cookie().httpOnly("XSRF-TOKEN", false));
+                .andExpect(header().string("Set-Cookie", containsString("XSRF-TOKEN=")))
+                .andExpect(header().string("Set-Cookie", containsString("SameSite=Strict")))
+                .andExpect(header().string("Set-Cookie", not(containsString("HttpOnly"))));
     }
 
     // --- E-01: the H2 console is not there outside the dev profile ---
