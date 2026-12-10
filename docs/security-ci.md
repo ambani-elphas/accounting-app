@@ -58,8 +58,8 @@ ZAP now scans an app where every page needs a signed-in user, so it mostly sees 
 
 | ZAP rule | Verdict | Action |
 |----------|---------|--------|
-| 10112 Session management response identified | Real, low | **Fixed.** Spring Security saved anonymous requests in a server-side session and set a `JSESSIONID` cookie that nothing used. The app is now stateless; `CsrfCookieOverHttpTest` checks that no session cookie is set. |
-| 10054 Cookie without SameSite attribute | Real, low | **Fixed** by the same change (it was the `JSESSIONID` cookie). The CSRF cookie is `SameSite=Strict`, checked over real HTTP. |
+| 10054 Cookie without SameSite attribute | Real, low | **Fixed.** Spring Security saved each rejected anonymous request in a server-side session, which set a `JSESSIONID` cookie with no SameSite. The app is now stateless, the warning is gone, and `CsrfCookieOverHttpTest` checks that no session cookie is set. The CSRF cookie is `SameSite=Strict`, checked over real HTTP. |
+| 10112 Session management response identified | Informational | Still reported after the fix. ZAP's heuristic treats the `XSRF-TOKEN` cookie as a session token; there is no session cookie. |
 | 10010 Cookie no HttpOnly flag | By design | `XSRF-TOKEN` must be readable by the dashboard's JavaScript so it can send the token back in a header. It holds no credentials. |
 | 10105 Weak authentication method | Accepted for now | HTTP Basic over plain HTTP sends the password with every request. Basic is fine over HTTPS; the deployment project (#51) puts TLS in front, and threat model I-02 tracks it. |
 | 10049 Non-storable content | Informational | Spring Security sends `Cache-Control: no-store`, which is what we want for signed-in pages. |
