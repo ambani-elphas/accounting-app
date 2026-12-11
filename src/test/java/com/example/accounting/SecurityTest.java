@@ -1,5 +1,8 @@
 package com.example.accounting;
 
+import com.example.accounting.security.SecurityConfig;
+import com.example.accounting.security.SecurityHeadersFilter;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,5 +1,7 @@
 package com.example.accounting;
 
+import com.example.accounting.security.SecurityConfig;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

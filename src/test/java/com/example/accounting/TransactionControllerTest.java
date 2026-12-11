@@ -1,5 +1,9 @@
 package com.example.accounting;
 
+import com.example.accounting.repository.TransactionRepository;
+import com.example.accounting.security.SecurityConfig;
+import com.example.accounting.security.SecurityHeadersFilter;
+
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
