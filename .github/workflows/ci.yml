@@ -34,6 +34,28 @@ jobs:
       - name: Build and run tests
         run: mvn -B -ntp verify
 
+      - name: Coverage summary
+        if: always()
+        run: |
+          csv=target/site/jacoco/jacoco.csv
+          [ -f "$csv" ] || { echo "No coverage report." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          {
+            echo "### Line coverage by package"
+            echo
+            echo "| Package | Lines covered | Coverage |"
+            echo "|---|---|---|"
+            awk -F, 'NR>1 { m[$2]+=$8; c[$2]+=$9 } END { for (p in c) printf "| %s | %d / %d | %.1f%% |\n", p, c[p], c[p]+m[p], 100*c[p]/(c[p]+m[p]) }' "$csv" | sort
+            awk -F, 'NR>1 { m+=$8; c+=$9 } END { printf "| **Total** | %d / %d | **%.1f%%** |\n", c, c+m, 100*c/(c+m) }' "$csv"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
