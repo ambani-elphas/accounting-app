@@ -55,6 +55,7 @@ This is a learning project and is **not production-ready yet**. The [threat mode
 - [ ] Upgrade Spring Boot (3.3 is out of open-source support)
 - [x] Add CodeQL, Semgrep, Dependabot and an OWASP ZAP baseline scan to CI ([findings](docs/security-ci.md))
 - [x] Add a tamper-evident (hash-chained) audit log for transaction changes ([T-02](docs/threat-model.md))
+- [x] Split the code into controller, service, repository, domain, DTO, config and security packages, with a 70% coverage gate
 
 ## API
 
@@ -249,8 +250,26 @@ Recomputes every hash and checks every link:
 
 If someone edits or deletes rows in the database, `valid` is `false`, and `firstInvalidSeq` and `problem` say where and what. Verification always reads from the primary database, not a replica. To catch someone rewriting the entire log, write down `headHash` now and then somewhere the database admin can't change (a ticket, a signed commit): a later check that ends at a different hash for the same `headSeq` means the history was replaced.
 
+## Project structure
+
+Everything lives under `com.example.accounting`, one package per layer:
+
+| Package | What's in it |
+|---|---|
+| `controller` | REST endpoints (`/api/transactions`, `/api/audit`) and the error handler that turns exceptions into API responses |
+| `service` | Business logic: transactions, the audit trail, and the not-found exception |
+| `repository` | Spring Data repositories, query specifications and aggregate projections |
+| `domain` | JPA entities, enums and the audit hash chain |
+| `dto` | Request and response records the API reads and writes |
+| `config` | Caching and the read/write datasource routing |
+| `security` | Spring Security setup and the browser security headers filter |
+
+Controllers only talk to services, services own transactions, and only repositories touch the database.
+
 ## Test
 
 ```bash
-mvn test
+mvn verify
 ```
+
+This runs every test and writes a coverage report to `target/site/jacoco/index.html`. The build fails if line coverage drops below 70%. CI posts the coverage per package in each run's summary.
